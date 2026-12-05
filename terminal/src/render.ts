@@ -1,4 +1,5 @@
 import type { ResultStats } from "../../frontend/src/ts/test/engine/events/stats";
+import { axisMax, plot, type Point } from "./chart";
 import type { Session } from "./session";
 
 const VISIBLE_LINES = 3;
@@ -6,6 +7,8 @@ const DIM = "2";
 const BOLD = "1";
 const ERROR = "4;31"; // underlined, readable without color
 const CARET = "7";
+const CHART_ROWS = { min: 3, max: 8 };
+const CHART_MIN_WIDTH = 24;
 
 const HINTS = paint("tab restart  esc quit", DIM);
 
@@ -89,15 +92,50 @@ export function formatScore(stats: ResultStats): string {
   return `${Math.round(stats.wpm)} wpm  ${Math.floor(stats.acc)}% accuracy`;
 }
 
-export function renderResult(stats: ResultStats): string[] {
+function renderChart(points: Point[], width: number, height: number): string[] {
+  const top = axisMax(points);
+  const gutter = `${top}`.length;
+  const plotWidth = width - gutter - 1;
+  const rows = plot(points, plotWidth, height, top).map((row, i) => {
+    let label = `${" ".repeat(gutter)}│`;
+    if (i === 0) label = `${`${top}`.padStart(gutter)}┤`;
+    if (i === height - 1) label = `${"0".padStart(gutter)}┤`;
+    return paint(label, DIM) + row;
+  });
+
+  let end = (points.at(-1)?.seconds ?? 0).toFixed(1);
+  if (end.endsWith(".0")) end = end.slice(0, -2);
+  const start = `${" ".repeat(gutter)}0`;
+  const gap = " ".repeat(Math.max(1, width - start.length - end.length - 1));
+  rows.push(paint(`${" ".repeat(gutter)}└${"─".repeat(plotWidth)}`, DIM));
+  rows.push(paint(`${start}${gap}${end}s`, DIM));
+  return rows;
+}
+
+// the chart takes what space is left; without room for it the screen is the
+// same 7 rows as the test (see renderTest)
+export function renderResult(
+  stats: ResultStats,
+  points: Point[],
+  width: number,
+  rows: number,
+): string[] {
   const raw = Math.round(stats.rawWpm);
   const consistency = Math.round(stats.consistency);
+  const score = paint(formatScore(stats), BOLD);
+  const details = paint(`raw ${raw}  consistency ${consistency}%`, DIM);
+
+  const fixed = 8; // score, details, x axis, labels, hints and gaps
+  const height = Math.min(CHART_ROWS.max, rows - fixed - 2);
+  if (points.length < 2 || height < CHART_ROWS.min || width < CHART_MIN_WIDTH) {
+    return ["", "", score, "", details, "", HINTS];
+  }
   return [
+    score,
     "",
+    details,
     "",
-    paint(formatScore(stats), BOLD),
-    "",
-    paint(`raw ${raw}  consistency ${consistency}%`, DIM),
+    ...renderChart(points, width, height),
     "",
     HINTS,
   ];

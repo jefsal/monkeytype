@@ -1,5 +1,6 @@
 """drives the built app in a real pty, incl. terminal restoration"""
 
+import codecs
 import os
 import pty
 import re
@@ -23,6 +24,7 @@ class App:
         ioctl(self.slave, termios.TIOCSWINSZ, struct.pack("4H", rows, 80, 0, 0))
         self.before = termios.tcgetattr(self.slave)
         self.output = ""
+        self.decoder = codecs.getincrementaldecoder("utf-8")()  # reads can split a char
         self.process = subprocess.Popen(
             ["node", *node_args, MAIN, *args],
             stdin=self.slave,
@@ -33,7 +35,7 @@ class App:
 
     def read(self, seconds=0.05):
         while select.select([self.master], [], [], seconds)[0]:
-            self.output += os.read(self.master, 65536).decode()
+            self.output += self.decoder.decode(os.read(self.master, 65536))
 
     def wait(self, pattern, timeout=5):
         deadline = time.monotonic() + timeout
@@ -127,12 +129,35 @@ def test_timed_run():
     app.check_exit(0)
 
 
+def resize(app, rows, cols=80):
+    ioctl(app.slave, termios.TIOCSWINSZ, struct.pack("4H", rows, cols, 0, 0))
+    app.process.send_signal(signal.SIGWINCH)
+
+
+def test_chart():
+    app = App("--words", "8")
+    for char in " ".join(app.words()):
+        app.send(char)
+        time.sleep(0.12)
+    score = r"^\d+ wpm  100% accuracy\n\nraw \d+  consistency \d+%\n\n"
+    app.wait(score + r"\d+┤[⠀-⣿]+\n(│[⠀-⣿]+\n){6}0┤[⠀-⣿]+\n└─+\n0 +\d\.?\d?s\n\ntab restart")
+    resize(app, 9)
+    app.wait(score + r"tab restart  esc quit$")
+    assert "└" not in app.screen()
+    resize(app, 24, 30)
+    app.wait(score + r"\d+┤.*└.*\n\ntab restart  esc quit$")
+    app.send("\t")
+    app.wait(r"^0/8\n.*tab restart")
+    assert "┤" not in app.screen()
+    app.send("\x03")
+    app.check_exit(0)
+
+
 def test_resize():
     app = App(rows=2)
     app.wait(r"^\w+ ")
     assert "\x1b[7m" in app.output, "caret is cropped"
-    ioctl(app.slave, termios.TIOCSWINSZ, struct.pack("4H", 24, 80, 0, 0))
-    app.process.send_signal(signal.SIGWINCH)
+    resize(app, 24)
     app.wait(r"^30\n.*tab restart")
     app.send("\x03")
     app.check_exit(0)
