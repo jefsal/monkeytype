@@ -15,6 +15,8 @@ Use `--time 60` or `--words 25` for other tests. `npm link` adds a `monkeytype-t
 
 The clock starts on the first letter. Tab restarts, Esc quits, Ctrl+W deletes a word.
 
+The result screen charts your wpm over the test when the terminal has room for it.
+
 `npm test` runs the tests and needs Python 3.
 
 GPL-3.0, see [`../LICENSE`](../LICENSE). Monkeytype is by Miodec and contributors.
