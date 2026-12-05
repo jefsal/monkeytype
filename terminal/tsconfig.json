@@ -1,0 +1,12 @@
+{
+  "extends": "../packages/typescript-config/base.json",
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "paths": { "@monkeytype/util/*": ["../packages/util/src/*"] }
+  },
+  "include": ["src", "test"]
+}

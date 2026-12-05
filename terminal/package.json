@@ -1,0 +1,24 @@
+{
+  "name": "monkeytype-terminal",
+  "version": "0.1.0",
+  "private": true,
+  "license": "GPL-3.0",
+  "bin": {
+    "monkeytype-terminal": "dist/src/main.js"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.ts test/*.test.ts --outdir=dist --bundle --platform=node --format=esm --tsconfig-raw={} --alias:@monkeytype/util=../packages/util/src --alias:hangul-js=./node_modules/hangul-js",
+    "start": "node dist/src/main.js",
+    "test": "npm run build && node --test dist/test/*.test.js && python3 test/pty_smoke.py"
+  },
+  "dependencies": {
+    "hangul-js": "0.2.6"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.7"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
