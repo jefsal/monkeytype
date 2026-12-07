@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stop hook: lint + type-check every changed ts/tsx/js file before the agent
+# Stop hook: format, then lint + type-check every changed file before the agent
 # finishes, however it was edited (Edit/Write, or a shell script, which the
 # PostToolUse hook never sees). Exit 2 sends the errors back once.
 INPUT=$(cat)
@@ -8,8 +8,11 @@ cd "$ROOT" || exit 0
 # second stop in a row: report, don't loop
 ACTIVE=$(echo "$INPUT" | jq -r '.stop_hook_active // false')
 
-CHANGED=$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } 2>/dev/null |
-  grep -E '\.(ts|tsx|js|jsx)$' | sort -u)
+ALL=$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } 2>/dev/null | sort -u)
+EXISTING=$(echo "$ALL" | while read -r f; do [[ -f "$f" ]] && echo "$f"; done)
+# shellcheck disable=SC2086
+[[ -n "$EXISTING" ]] && npx oxfmt --no-error-on-unmatched-pattern $EXISTING >/dev/null 2>&1
+CHANGED=$(echo "$ALL" | grep -E '\.(ts|tsx|js|jsx)$')
 [[ -z "$CHANGED" ]] && exit 0
 
 OUT=""
