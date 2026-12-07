@@ -73,7 +73,7 @@ export function CustomTextModal(): JSXElement {
     isPipeDelimiter: false,
   });
 
-  // oxlint-disable-next-line no-unassigned-vars -- assigned via SolidJS ref
+  // oxlint-disable-next-line no-unassigned-vars, monkeytype-rules/no-definite-assignment-ref -- legacy; assigned via SolidJS ref
   let fileInputRef!: HTMLInputElement;
   // oxlint-disable-next-line no-unassigned-vars -- assigned via SolidJS ref
   let textareaRef: HTMLTextAreaElement | undefined;

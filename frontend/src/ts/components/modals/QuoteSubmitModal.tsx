@@ -13,6 +13,7 @@ import {
   showNoticeNotification,
   showSuccessNotification,
 } from "../../states/notifications";
+import { cn } from "../../utils/cn";
 import { removeLanguageSize } from "../../utils/strings";
 import { AnimatedModal } from "../common/AnimatedModal";
 import { Captcha } from "../common/form/Captcha";
@@ -131,7 +132,12 @@ export function QuoteSubmitModal(): JSXElement {
                   autocomplete="off"
                 />
                 <div
-                  class={`absolute right-2 bottom-2 text-xs ${250 - field().state.value.length < 0 ? "text-error" : "text-sub"}`}
+                  class={cn(
+                    "absolute right-2 bottom-2 text-xs",
+                    250 - field().state.value.length < 0
+                      ? "text-error"
+                      : "text-sub",
+                  )}
                 >
                   {250 - field().state.value.length}
                 </div>

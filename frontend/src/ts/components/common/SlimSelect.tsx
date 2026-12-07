@@ -5,6 +5,8 @@ import SlimSelectCore, { Config } from "slim-select";
 import { Optgroup, Option } from "slim-select/store";
 import { onMount, onCleanup, createEffect, createSignal } from "solid-js";
 
+import { cn } from "../../utils/cn";
+
 // Helper: Update SlimSelect data and trigger renders
 function updateSlimSelectData(
   slimSelect: SlimSelectCore,
@@ -48,7 +50,9 @@ export type SlimSelectProps = {
 );
 
 export default function SlimSelect(props: SlimSelectProps): JSXElement {
+  // oxlint-disable-next-line monkeytype-rules/no-definite-assignment-ref -- legacy; read synchronously in onMount
   let selectRef!: HTMLSelectElement;
+  // oxlint-disable-next-line monkeytype-rules/no-definite-assignment-ref -- legacy; read synchronously in onMount
   let containerRef!: HTMLDivElement;
   let slimSelect: SlimSelectCore | null = null;
 
@@ -506,7 +510,10 @@ export default function SlimSelect(props: SlimSelectProps): JSXElement {
   return (
     <div
       ref={(el) => (containerRef = el)}
-      class={`relative${props.appendTo === "container" ? " [&>.ss-content]:top-full! [&>.ss-content]:left-0! [&>.ss-content]:w-full!" : ""}`}
+      class={cn("relative", {
+        "[&>.ss-content]:top-full! [&>.ss-content]:left-0! [&>.ss-content]:w-full!":
+          props.appendTo === "container",
+      })}
     >
       <select ref={(el) => (selectRef = el)} multiple={props.multiple}>
         {props.children}

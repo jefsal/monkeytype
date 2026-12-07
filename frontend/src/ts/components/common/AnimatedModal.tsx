@@ -367,6 +367,7 @@ export function AnimatedModal(props: AnimatedModalProps): JSXElement {
       id={`${props.id as string}Modal`}
       ref={dialogRef}
       class={cn(
+        // oxlint-disable-next-line monkeytype-rules/no-color-literal-in-class -- theme-independent backdrop dim
         "fixed top-0 left-0 z-1000 m-0 max-h-screen max-w-screen border-none bg-[rgba(0,0,0,0.5)] p-8 backdrop:bg-transparent",
         "flex h-full w-full items-center justify-center",
         props.wrapperClass,

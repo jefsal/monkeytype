@@ -1,0 +1,63 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { basename, join, relative, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+// A modal component that nothing renders never shows: showModal(id) flips its
+// state, but no <AnimatedModal> is mounted to react. Every file that renders
+// an AnimatedModal must have its component rendered (or lazy-imported) from
+// another file, normally components/modals/Modals.tsx. Its `id` is typed
+// ModalId, so a missing ModalId is a type error already.
+
+const srcRoot = resolve(__dirname, "../../../src/ts");
+
+function tsxFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return tsxFiles(path);
+    return entry.name.endsWith(".tsx") ? [path] : [];
+  });
+}
+
+const files = tsxFiles(srcRoot).map((path) => ({
+  path,
+  rel: relative(srcRoot, path),
+  source: readFileSync(path, "utf8"),
+}));
+
+const modalFiles = files.filter(
+  (f) =>
+    /<AnimatedModal[\s>]/.test(f.source) &&
+    !f.rel.endsWith("common/AnimatedModal.tsx"),
+);
+
+function exportedComponents(source: string): string[] {
+  return [...source.matchAll(/export\s+(?:function|const)\s+([A-Z]\w*)/g)].map(
+    (m) => m[1] as string,
+  );
+}
+
+describe("modal registry", () => {
+  it("finds modal files", () => {
+    expect(modalFiles.length).toBeGreaterThan(10);
+  });
+
+  it.each(modalFiles.map((f) => [f.rel, f] as const))(
+    "%s is rendered somewhere",
+    (_rel, modal) => {
+      const names = exportedComponents(modal.source);
+      const moduleName = basename(modal.path, ".tsx");
+      const others = files.filter((f) => f.path !== modal.path);
+      const mounted = others.some(
+        (f) =>
+          names.some((name) => new RegExp(`<${name}[\\s/>]`).test(f.source)) ||
+          new RegExp(`import\\(\\s*["'][^"']*/${moduleName}["']`).test(
+            f.source,
+          ),
+      );
+      expect(
+        mounted,
+        `${modal.rel} renders an <AnimatedModal> but none of its components (${names.join(", ")}) is rendered elsewhere: add it to components/modals/Modals.tsx`,
+      ).toBe(true);
+    },
+  );
+});

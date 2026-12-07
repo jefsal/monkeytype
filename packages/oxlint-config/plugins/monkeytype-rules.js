@@ -428,7 +428,96 @@ const plugin = {
         };
       },
     }),
+    "prefer-fa-component": defineRule({
+      createOnce(context) {
+        return {
+          JSXOpeningElement(node) {
+            if (node.name?.name !== "i") return;
+            const cls = node.attributes?.find(
+              (a) => a.type === "JSXAttribute" && a.name?.name === "class",
+            );
+            const text = staticClassText(cls?.value);
+            // an icon name; a bare `fa-fw` spacer is fine
+            if (!/(^|\s)fa-(?!fw(\s|$))[a-z0-9-]+/.test(text)) return;
+            context.report({
+              node,
+              message:
+                'Use the `Fa` component (components/common/Fa.tsx), e.g. `<Fa icon="fa-cog" fixedWidth />`, not an `<i class="fa...">` tag.',
+            });
+          },
+        };
+      },
+    }),
+    "no-definite-assignment-ref": defineRule({
+      createOnce(context) {
+        return {
+          VariableDeclarator(node) {
+            if (node.definite !== true) return;
+            context.report({
+              node,
+              message:
+                "Refs: `let el: T | undefined;` + `ref={(e) => (el = e)}`, then act on it in `onMount`. Not `let el!: T`.",
+            });
+          },
+        };
+      },
+    }),
+    "no-color-literal-in-class": defineRule({
+      createOnce(context) {
+        const COLOR = /-\[(#|rgba?\(|hsla?\(|oklch\()/;
+        const check = (node, text) => {
+          if (!COLOR.test(text)) return;
+          context.report({
+            node,
+            message:
+              "Use a theme color from the Tailwind config (eg. `text-main`, `bg-sub-alt`), not a hex/rgb/hsl literal.",
+          });
+        };
+        return {
+          Literal(node) {
+            if (typeof node.value === "string") check(node, node.value);
+          },
+          TemplateElement(node) {
+            check(node, node.value?.raw ?? "");
+          },
+        };
+      },
+    }),
+    "prefer-cn-for-conditional-class": defineRule({
+      createOnce(context) {
+        return {
+          JSXAttribute(node) {
+            if (node.name?.name !== "class") return;
+            const expr = node.value?.expression;
+            if (expr?.type !== "TemplateLiteral") return;
+            const conditional = expr.expressions.some(
+              (e) =>
+                e.type === "ConditionalExpression" ||
+                e.type === "LogicalExpression",
+            );
+            if (!conditional) return;
+            context.report({
+              node,
+              message:
+                'Conditional classes: `class={cn("base", { "text-error": cond() })}` (utils/cn.ts), not a template literal.',
+            });
+          },
+        };
+      },
+    }),
   },
 };
+
+/** Static text of a JSX class value: a string, or a template's fixed parts. */
+function staticClassText(value) {
+  if (!value) return "";
+  if (value.type === "Literal") return String(value.value);
+  const expr = value.expression;
+  if (expr?.type === "Literal") return String(expr.value);
+  if (expr?.type === "TemplateLiteral") {
+    return expr.quasis.map((q) => q.value.raw).join(" ");
+  }
+  return "";
+}
 
 export default plugin;

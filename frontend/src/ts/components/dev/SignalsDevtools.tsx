@@ -322,6 +322,7 @@ function SignalsPanel(): JSXElement {
             e.stopImmediatePropagation();
             setSearch(e.currentTarget.value);
           }}
+          // oxlint-disable-next-line monkeytype-rules/no-color-literal-in-class -- dev tool, fixed palette
           class="mb-3 w-full rounded border border-sub bg-bg px-2 py-1 text-xs text-text outline-none placeholder:text-[#6f748d] focus:border-main"
           data-ui-element="signalDevtoolsInput"
           style={{
