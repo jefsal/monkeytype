@@ -428,7 +428,125 @@ const plugin = {
         };
       },
     }),
+    "prefer-fa-component": defineRule({
+      createOnce(context) {
+        return {
+          JSXOpeningElement(node) {
+            if (node.name?.name !== "i") return;
+            const cls = node.attributes?.find(
+              (a) => a.type === "JSXAttribute" && a.name?.name === "class",
+            );
+            const text = staticClassText(cls?.value);
+            // an icon name; a bare `fa-fw` spacer is fine
+            if (!/(^|\s)fa-(?!fw(\s|$))[a-z0-9-]+/.test(text)) return;
+            context.report({
+              node,
+              message:
+                'Use the `Fa` component (components/common/Fa.tsx), e.g. `<Fa icon="fa-cog" fixedWidth />`, not an `<i class="fa...">` tag.',
+            });
+          },
+        };
+      },
+    }),
+    "no-definite-assignment-ref": defineRule({
+      createOnce(context) {
+        return {
+          VariableDeclarator(node) {
+            if (node.definite !== true) return;
+            context.report({
+              node,
+              message:
+                "Refs: `let el: T | undefined;` + `ref={(e) => (el = e)}`, then act on it in `onMount`. Not `let el!: T`.",
+            });
+          },
+        };
+      },
+    }),
+    "no-color-literal-in-class": defineRule({
+      createOnce(context) {
+        // any color literal inside a Tailwind arbitrary value, eg. `shadow-[0_0_4px_#fff]`
+        const COLOR =
+          /-\[[^\]]*(?:#[0-9a-f]{3,8}(?![0-9a-z])|(?:rgba?|hsla?|oklch|oklab)\()/i;
+        const check = (node, text) => {
+          if (!COLOR.test(text)) return;
+          context.report({
+            node,
+            message:
+              "Use a theme color from the Tailwind config (eg. `text-main`, `bg-sub-alt`), not a hex/rgb/hsl literal.",
+          });
+        };
+        return {
+          Literal(node) {
+            if (typeof node.value === "string") check(node, node.value);
+          },
+          TemplateElement(node) {
+            check(node, node.value?.raw ?? "");
+          },
+        };
+      },
+    }),
+    "prefer-cn-for-conditional-class": defineRule({
+      createOnce(context) {
+        return {
+          JSXAttribute(node) {
+            if (node.name?.name !== "class") return;
+            const expr = node.value?.expression;
+            if (expr?.type !== "TemplateLiteral") return;
+            // only whole-class conditionals: `icon-${name ?? "x"}` builds one
+            // class name, which cn() can't join
+            const conditional = expr.expressions.some(
+              (e, i) =>
+                (e.type === "ConditionalExpression" ||
+                  e.type === "LogicalExpression") &&
+                /(^|\s)$/.test(expr.quasis[i].value.raw) &&
+                /^(\s|$)/.test(expr.quasis[i + 1].value.raw),
+            );
+            if (!conditional) return;
+            context.report({
+              node,
+              message:
+                'Conditional classes: `class={cn("base", { "text-error": cond() })}` (utils/cn.ts), not a template literal.',
+            });
+          },
+        };
+      },
+    }),
   },
 };
+
+/**
+ * Static text of a JSX class value: every string in it (literals, template
+ * parts, cn() args and object keys, both arms of conditionals), space-joined.
+ */
+function staticClassText(value) {
+  const parts = [];
+  const walk = (n) => {
+    if (!n || typeof n !== "object") return;
+    if (n.type === "Literal") {
+      if (typeof n.value === "string") parts.push(n.value);
+    } else if (n.type === "TemplateLiteral") {
+      // `fa-${icon}`: a placeholder keeps the dynamic name visible
+      parts.push(n.quasis.map((q) => q.value.raw).join("x"));
+      n.expressions.forEach(walk);
+    } else if (n.type === "JSXExpressionContainer") {
+      walk(n.expression);
+    } else if (n.type === "ConditionalExpression") {
+      walk(n.consequent);
+      walk(n.alternate);
+    } else if (n.type === "LogicalExpression") {
+      // `a && "x"`: a is a condition; `a || "x"`, `a ?? "x"`: both may be classes
+      if (n.operator !== "&&") walk(n.left);
+      walk(n.right);
+    } else if (n.type === "CallExpression") {
+      n.arguments.forEach(walk);
+    } else if (n.type === "ArrayExpression") {
+      n.elements.forEach(walk);
+    } else if (n.type === "ObjectExpression") {
+      n.properties.forEach((p) => walk(p.key));
+    }
+  };
+  walk(value);
+  return parts.join(" ");
+}
 
 export default plugin;

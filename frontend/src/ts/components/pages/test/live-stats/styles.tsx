@@ -5,6 +5,7 @@ export const liveStatsTextColor = (): Record<string, boolean> => ({
   "text-main": getConfig.timerColor === "main",
   "text-sub": getConfig.timerColor === "sub",
   "text-text": getConfig.timerColor === "text",
+  // oxlint-disable-next-line monkeytype-rules/no-color-literal-in-class -- "black" timer color is literal black, not a theme color
   "text-[#000000]": getConfig.timerColor === "black",
 });
 
@@ -12,6 +13,7 @@ export const liveStatsBgColor = (): Record<string, boolean> => ({
   "bg-main": getConfig.timerColor === "main",
   "bg-sub": getConfig.timerColor === "sub",
   "bg-text": getConfig.timerColor === "text",
+  // oxlint-disable-next-line monkeytype-rules/no-color-literal-in-class -- "black" timer color is literal black, not a theme color
   "bg-[#000000]": getConfig.timerColor === "black",
 });
 

@@ -13,6 +13,7 @@ export type FaProps = {
 export function Fa(props: FaProps): JSXElement {
   const variant = (): string => props.variant ?? "solid";
   return (
+    // oxlint-disable-next-line monkeytype-rules/prefer-fa-component -- this is the Fa component
     <i
       class={cn(
         props.icon,

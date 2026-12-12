@@ -8,14 +8,24 @@ if [[ -z "$FILE_PATH" ]]; then
   exit 0
 fi
 
+ROOT="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}"
+cd "$ROOT" || exit 0
+REL_PATH="${FILE_PATH#"$ROOT"/}"
+
+# styles: format + stylelint (config at repo root)
+if [[ "$FILE_PATH" == *.css || "$FILE_PATH" == *.scss ]]; then
+  npx oxfmt "$REL_PATH" >/dev/null 2>&1 || true
+  if ! STYLE_OUT=$(npx stylelint --allow-empty-input -- "$REL_PATH" 2>&1); then
+    echo "$STYLE_OUT" >&2
+    exit 2
+  fi
+  exit 0
+fi
+
 # Only run on ts/tsx/js/jsx files
 if [[ "$FILE_PATH" != *.ts && "$FILE_PATH" != *.tsx && "$FILE_PATH" != *.js && "$FILE_PATH" != *.jsx ]]; then
   exit 0
 fi
-
-ROOT="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}"
-cd "$ROOT" || exit 0
-REL_PATH="${FILE_PATH#"$ROOT"/}"
 
 FAILED=0
 

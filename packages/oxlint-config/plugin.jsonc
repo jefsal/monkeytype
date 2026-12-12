@@ -20,6 +20,16 @@
         "monkeytype-rules/one-component-per-file": "error",
         "monkeytype-rules/component-pascal-case": "error",
         "monkeytype-rules/no-classlist": "error",
+        "monkeytype-rules/prefer-fa-component": "error",
+        "monkeytype-rules/no-definite-assignment-ref": "error",
+        "monkeytype-rules/no-color-literal-in-class": "error",
+        "monkeytype-rules/prefer-cn-for-conditional-class": "error",
+      },
+    },
+    {
+      "files": ["__tests__/**/*.tsx"],
+      "rules": {
+        "monkeytype-rules/no-definite-assignment-ref": "off",
       },
     },
   ],

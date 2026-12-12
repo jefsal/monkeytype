@@ -3,6 +3,7 @@ import { JSXElement, Show, Suspense } from "solid-js";
 
 import { getServerConfigurationQueryOptions } from "../../../queries/server-configuration";
 import { getLoginPageInputsEnabled } from "../../../states/login";
+import { Fa } from "../../common/Fa";
 import { LoadingCircle } from "../../common/LoadingCircle";
 import { Login } from "./Login";
 import { Register } from "./Register";
@@ -16,7 +17,7 @@ export function LoginPage(): JSXElement {
     <>
       <Show when={!getLoginPageInputsEnabled()}>
         <div class="fixed top-1/2 left-1/2 z-1 -translate-x-1/2 -translate-y-1/2 text-3xl text-main transition-opacity duration-250">
-          <i class="fas fa-fw fa-spin fa-circle-notch"></i>
+          <Fa icon="fa-circle-notch" fixedWidth spin />
         </div>
       </Show>
       <Suspense

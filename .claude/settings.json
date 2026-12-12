@@ -10,9 +10,20 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/lint-changed.sh"
+          }
+        ]
+      }
     ]
   },
   "env": {
-    "BROWSERSLIST_IGNORE_OLD_DATA": "1"
+    "BROWSERSLIST_IGNORE_OLD_DATA": "1",
+    "pnpm_config_verify_deps_before_run": "false"
   }
 }
