@@ -30,7 +30,7 @@ fi
 # group scripts by package dir, so each package's oxlint config applies
 pkg_of() {
   case "$1" in
-    packages/*) echo "$1" | cut -d/ -f1-2 ;;
+    packages/*/*) echo "$1" | cut -d/ -f1-2 ;;
     frontend/* | backend/*) echo "$1" | cut -d/ -f1 ;;
     *) echo . ;;
   esac

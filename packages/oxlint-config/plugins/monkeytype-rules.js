@@ -466,7 +466,7 @@ const plugin = {
       createOnce(context) {
         // any color literal inside a Tailwind arbitrary value, eg. `shadow-[0_0_4px_#fff]`
         const COLOR =
-          /-\[[^\]]*(?:#[0-9a-f]{3,8}\b|(?:rgba?|hsla?|oklch|oklab)\()/i;
+          /-\[[^\]]*(?:#[0-9a-f]{3,8}(?![0-9a-z])|(?:rgba?|hsla?|oklch|oklab)\()/i;
         const check = (node, text) => {
           if (!COLOR.test(text)) return;
           context.report({
@@ -534,6 +534,8 @@ function staticClassText(value) {
       walk(n.consequent);
       walk(n.alternate);
     } else if (n.type === "LogicalExpression") {
+      // `a && "x"`: a is a condition; `a || "x"`, `a ?? "x"`: both may be classes
+      if (n.operator !== "&&") walk(n.left);
       walk(n.right);
     } else if (n.type === "CallExpression") {
       n.arguments.forEach(walk);

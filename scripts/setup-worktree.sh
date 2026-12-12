@@ -45,7 +45,8 @@ link backend/.env
 
 # git hooks source the generated .husky/_/husky.sh; a real dir (not a link) so
 # its own .gitignore keeps the worktree clean
-if [ -f "$main/.husky/_/husky.sh" ] && [ ! -e "$worktree/.husky/_" ]; then
+if [ -f "$main/.husky/_/husky.sh" ] && [ -d "$worktree/.husky" ] &&
+  [ ! -e "$worktree/.husky/_" ] && [ ! -L "$worktree/.husky/_" ]; then
   mkdir "$worktree/.husky/_"
   cp "$main/.husky/_/.gitignore" "$worktree/.husky/_/"
   ln -s "$main/.husky/_/husky.sh" "$worktree/.husky/_/husky.sh"

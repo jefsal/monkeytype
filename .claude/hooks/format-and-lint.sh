@@ -15,7 +15,7 @@ REL_PATH="${FILE_PATH#"$ROOT"/}"
 # styles: format + stylelint (config at repo root)
 if [[ "$FILE_PATH" == *.css || "$FILE_PATH" == *.scss ]]; then
   npx oxfmt "$REL_PATH" >/dev/null 2>&1 || true
-  if ! STYLE_OUT=$(npx stylelint "$REL_PATH" 2>&1); then
+  if ! STYLE_OUT=$(npx stylelint --allow-empty-input -- "$REL_PATH" 2>&1); then
     echo "$STYLE_OUT" >&2
     exit 2
   fi

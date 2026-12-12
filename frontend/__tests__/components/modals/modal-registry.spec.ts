@@ -40,13 +40,13 @@ function exportedComponents(source: string): string[] {
     [...source.matchAll(re)].flatMap((m) =>
       (m[1] as string)
         .split(",")
-        .map(
-          (s) =>
-            s
-              .trim()
-              .split(/\s+as\s+/)
-              .pop() ?? "",
-        )
+        .map((s) => {
+          // `Foo as default` keeps Foo
+          const [local, alias] = s.trim().split(/\s+as\s+/);
+          return alias === undefined || alias === "default"
+            ? (local ?? "")
+            : alias;
+        })
         .filter((s) => /^[A-Z]\w*$/.test(s)),
     ),
   );
