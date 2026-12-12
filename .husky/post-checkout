@@ -8,7 +8,7 @@
 # new worktree: no previous HEAD (null SHA) to diff against; link deps and
 # build inputs from the main checkout instead of installing
 if ! git rev-parse -q --verify "$1^{commit}" >/dev/null; then
-  [ "$(git rev-parse --git-dir)" != "$(git rev-parse --git-common-dir)" ] &&
+  [ "$(git rev-parse --path-format=absolute --git-dir)" != "$(git rev-parse --path-format=absolute --git-common-dir)" ] &&
     scripts/setup-worktree.sh >/dev/null 2>&1
   exit 0
 fi

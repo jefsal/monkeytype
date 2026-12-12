@@ -464,7 +464,9 @@ const plugin = {
     }),
     "no-color-literal-in-class": defineRule({
       createOnce(context) {
-        const COLOR = /-\[(#|rgba?\(|hsla?\(|oklch\()/;
+        // any color literal inside a Tailwind arbitrary value, eg. `shadow-[0_0_4px_#fff]`
+        const COLOR =
+          /-\[[^\]]*(?:#[0-9a-f]{3,8}\b|(?:rgba?|hsla?|oklch|oklab)\()/i;
         const check = (node, text) => {
           if (!COLOR.test(text)) return;
           context.report({
@@ -490,10 +492,14 @@ const plugin = {
             if (node.name?.name !== "class") return;
             const expr = node.value?.expression;
             if (expr?.type !== "TemplateLiteral") return;
+            // only whole-class conditionals: `icon-${name ?? "x"}` builds one
+            // class name, which cn() can't join
             const conditional = expr.expressions.some(
-              (e) =>
-                e.type === "ConditionalExpression" ||
-                e.type === "LogicalExpression",
+              (e, i) =>
+                (e.type === "ConditionalExpression" ||
+                  e.type === "LogicalExpression") &&
+                /(^|\s)$/.test(expr.quasis[i].value.raw) &&
+                /^(\s|$)/.test(expr.quasis[i + 1].value.raw),
             );
             if (!conditional) return;
             context.report({
@@ -508,16 +514,37 @@ const plugin = {
   },
 };
 
-/** Static text of a JSX class value: a string, or a template's fixed parts. */
+/**
+ * Static text of a JSX class value: every string in it (literals, template
+ * parts, cn() args and object keys, both arms of conditionals), space-joined.
+ */
 function staticClassText(value) {
-  if (!value) return "";
-  if (value.type === "Literal") return String(value.value);
-  const expr = value.expression;
-  if (expr?.type === "Literal") return String(expr.value);
-  if (expr?.type === "TemplateLiteral") {
-    return expr.quasis.map((q) => q.value.raw).join(" ");
-  }
-  return "";
+  const parts = [];
+  const walk = (n) => {
+    if (!n || typeof n !== "object") return;
+    if (n.type === "Literal") {
+      if (typeof n.value === "string") parts.push(n.value);
+    } else if (n.type === "TemplateLiteral") {
+      // `fa-${icon}`: a placeholder keeps the dynamic name visible
+      parts.push(n.quasis.map((q) => q.value.raw).join("x"));
+      n.expressions.forEach(walk);
+    } else if (n.type === "JSXExpressionContainer") {
+      walk(n.expression);
+    } else if (n.type === "ConditionalExpression") {
+      walk(n.consequent);
+      walk(n.alternate);
+    } else if (n.type === "LogicalExpression") {
+      walk(n.right);
+    } else if (n.type === "CallExpression") {
+      n.arguments.forEach(walk);
+    } else if (n.type === "ArrayExpression") {
+      n.elements.forEach(walk);
+    } else if (n.type === "ObjectExpression") {
+      n.properties.forEach((p) => walk(p.key));
+    }
+  };
+  walk(value);
+  return parts.join(" ");
 }
 
 export default plugin;

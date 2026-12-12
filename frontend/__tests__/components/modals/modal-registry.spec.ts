@@ -27,12 +27,28 @@ const files = tsxFiles(srcRoot).map((path) => ({
 const modalFiles = files.filter(
   (f) =>
     /<AnimatedModal[\s>]/.test(f.source) &&
-    !f.rel.endsWith("common/AnimatedModal.tsx"),
+    f.path !== resolve(srcRoot, "components/common/AnimatedModal.tsx"),
 );
 
 function exportedComponents(source: string): string[] {
-  return [...source.matchAll(/export\s+(?:function|const)\s+([A-Z]\w*)/g)].map(
-    (m) => m[1] as string,
+  const patterns = [
+    /export\s+(?:default\s+)?(?:function|const)\s+([A-Z]\w*)/g,
+    /export\s+default\s+([A-Z]\w*)\s*;/g,
+    /export\s*\{([^}]*)\}/g,
+  ];
+  return patterns.flatMap((re) =>
+    [...source.matchAll(re)].flatMap((m) =>
+      (m[1] as string)
+        .split(",")
+        .map(
+          (s) =>
+            s
+              .trim()
+              .split(/\s+as\s+/)
+              .pop() ?? "",
+        )
+        .filter((s) => /^[A-Z]\w*$/.test(s)),
+    ),
   );
 }
 
